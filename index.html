@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sugar Cube Stacker — 각설탕 타워 챌린지</title>
+  <meta name="description" content="따뜻한 카페 감성의 2.5D 각설탕 쌓기 타이밍 웹 게임! 백설탕과 흑설탕을 퍼펙트로 쌓고 TOP 10 기록에 도전해 보세요." />
+  <meta name="theme-color" content="#f9d6b3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Sugar Cube Stacker" />
+
+  <!-- SNS 링크 공유용 Open Graph 메타태그 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Sugar Cube Stacker — 각설탕 타워 챌린지" />
+  <meta property="og:description" content="타이밍 맞춰 각설탕을 쌓아 올리는 무료 웹 미니게임! 3스테이지부터 등장하는 흑설탕 2배 보너스에 도전하세요." />
+  <meta property="og:image" content="./mockup.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sugar Cube Stacker — 각설탕 타워 챌린지" />
+  <meta name="twitter:description" content="타이밍 맞춰 각설탕을 쌓아 올리는 무료 웹 미니게임!" />
+  <meta name="twitter:image" content="./mockup.jpg" />
+
+  <!-- 각설탕 SVG 파비콘 (별도 이미지 파일 없이 바로 표시) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f9d6b3'/%3E%3Cpolygon points='32,12 52,22 32,32 12,22' fill='%23ffffff'/%3E%3Cpolygon points='12,22 32,32 32,52 12,42' fill='%23e8eaef'/%3E%3Cpolygon points='52,22 32,32 32,52 52,42' fill='%23cfd3dc'/%3E%3Cpath d='M32 12L52 22V42L32 52L12 42V22Z' fill='none' stroke='%238c6b52' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='21' r='1.6' fill='%23e8eaef'/%3E%3Ccircle cx='37' cy='23' r='1.4' fill='%23dfe3ea'/%3E%3Ccircle cx='22' cy='35' r='1.5' fill='%23ffffff'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-wrapper">
+    <!-- 실제 게임(각설탕·코스터·낙하 조각)이 그려지는 캔버스 -->
+    <canvas id="game-canvas" aria-label="각설탕 타워 게임 화면"></canvas>
+
+    <!-- 우측 상단 유틸 버튼 (트로피 기록장 · 음소거) -->
+    <div class="top-actions">
+      <button id="records-btn" class="icon-btn" type="button" aria-label="최고 기록 보기" title="최고 기록 보기">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3M12 13v4m-3.5 3h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button id="mute-btn" class="icon-btn mute-btn" type="button" aria-label="효과음 끄기" aria-pressed="false" title="효과음 켜기/끄기">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <svg id="icon-sound-off" class="hidden-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" />
+          <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 플레이 중 상단 중앙 점수판 (HUD) -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div id="stage-badge" class="stage-badge">STAGE 1</div>
+      <div class="floor-row">
+        <span id="floor-value" class="floor-value">0</span>
+        <span id="floor-goal" class="floor-goal">/ 3</span>
+      </div>
+      <div class="hud-sub">
+        <span id="score-value">0점</span>
+        <span class="dot">•</span>
+        <span id="combo-value">콤보 0</span>
+      </div>
+      <div id="hud-best" class="hud-best">BEST 0점</div>
+    </header>
+
+    <!-- 플레이 중 하단 조작 안내 -->
+    <p id="play-hint" class="play-hint hidden">클릭 · 터치 · Space</p>
+
+    <!-- 시작 화면 오버레이 -->
+    <section id="start-screen" class="overlay">
+      <div class="title-block">
+        <h1 class="game-title">Sugar Cube<br />Stacker</h1>
+        <p class="game-subtitle">각설탕 타워 챌린지</p>
+        <div id="start-stage-info" class="start-stage-pill">STAGE 1 · 목표 3개</div>
+        <p id="start-best-score" class="start-best">최고 기록 0점</p>
+      </div>
+      <button id="start-btn" class="primary-btn" type="button">시작하기</button>
+      <p class="overlay-hint">마우스 클릭 · 화면 터치 · Space 키로 각설탕을 멈추세요</p>
+    </section>
+
+    <!-- 스테이지 클리어 화면 오버레이 -->
+    <section id="stageclear-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="stageclear-title">
+      <div class="result-card clear-card">
+        <p class="eyebrow clear-eyebrow">STAGE CLEAR!</p>
+        <h2 id="stageclear-title" class="result-title">STAGE 1 클리어!</h2>
+        <div id="clear-record-badge" class="record-badge hidden">NEW RECORD! 신기록 달성</div>
+
+        <div class="result-main">
+          <span id="clear-floor" class="final-floor">3</span>
+          <span id="clear-goal" class="final-unit">/ 3개</span>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-box">
+            <span class="stat-label">총점</span>
+            <strong id="clear-score" class="stat-value">0점</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">최대 콤보</span>
+            <strong id="clear-max-combo" class="stat-value">0콤보</strong>
+          </div>
+        </div>
+
+        <p id="next-speed-hint" class="next-speed-hint">다음 스테이지 속도: 95% ~ 105%</p>
+
+        <div class="result-actions">
+          <button id="next-stage-btn" class="primary-btn" type="button">다음 스테이지</button>
+          <button id="clear-home-btn" class="secondary-btn" type="button">메인 화면</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 게임오버 화면 오버레이 -->
+    <section id="gameover-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="result-card">
+        <p id="gameover-stage" class="eyebrow">STAGE 1 · GAME OVER</p>
+        <h2 id="gameover-title" class="result-title">타워가 멈췄어요</h2>
+        <div id="gameover-record-badge" class="record-badge hidden">NEW RECORD! 신기록 달성</div>
+
+        <div class="result-main">
+          <span id="final-floor" class="final-floor">0</span>
+          <span id="final-goal" class="final-unit">/ 3개</span>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-box">
+            <span class="stat-label">총점</span>
+            <strong id="final-score" class="stat-value">0점</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">최대 콤보</span>
+            <strong id="final-max-combo" class="stat-value">0콤보</strong>
+          </div>
+        </div>
+
+        <button id="restart-btn" class="primary-btn" type="button">다시 하기</button>
+      </div>
+    </section>
+
+    <!-- 최고 기록 TOP 10 팝업 모달 -->
+    <section id="records-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="records-title">
+      <div class="result-card records-card">
+        <p class="eyebrow clear-eyebrow">TOP 10</p>
+        <h2 id="records-title" class="result-title">최고 기록</h2>
+
+        <div class="records-header" aria-hidden="true">
+          <span>순위</span>
+          <span>점수</span>
+          <span>최대 콤보</span>
+        </div>
+
+        <ol id="records-list" class="records-list"></ol>
+        <p id="records-empty" class="records-empty hidden">아직 저장된 기록이 없어요.<br />게임을 플레이해 첫 기록을 남겨보세요!</p>
+
+        <button id="records-close-btn" class="primary-btn" type="button">닫기</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
